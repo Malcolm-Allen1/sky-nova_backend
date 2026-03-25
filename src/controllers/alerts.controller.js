@@ -1,6 +1,47 @@
 const pool = require("../config/db");
 const { ok, created, fail } = require("../utils/response");
 
+
+exports.getAllAlerts = async (req, res) => {
+  try {
+    const userId = req.user.userId || req.user.id;
+
+    const [rows] = await pool.query(
+      `
+      SELECT 
+        a.id,
+        a.search_id,
+        a.rule_type,
+        a.threshold_value,
+        a.is_active,
+        a.last_triggered_at,
+        a.created_at,
+        s.origin,
+        s.destination
+      FROM alerts a
+      INNER JOIN saved_searches s ON a.search_id = s.id
+      WHERE s.user_id = ?
+      ORDER BY a.created_at DESC
+      `,
+      [userId]
+    );
+
+    return res.status(200).json({
+      status: "success",
+      message: "Alerts fetched",
+      data: rows,
+    });
+  } catch (error) {
+    console.error("getAllAlerts error:", error);
+
+    return res.status(500).json({
+      status: "error",
+      message: "Failed to fetch alerts",
+      error: error.message,
+    });
+  }
+};
+
 // POST /api/alerts
 exports.createAlert = async (req, res) => {
   try {
